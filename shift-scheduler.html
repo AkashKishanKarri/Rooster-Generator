@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShiftFlow — Weekly Scheduler</title>
+  <style>
+    :root { --ink:#182331; --muted:#637180; --paper:#f6f8fb; --line:#dce3eb; --navy:#173a5e; --sky:#e7f2ff; --coral:#f27059; --mint:#52b788; --gold:#f7c948; }
+    * { box-sizing:border-box } body { margin:0; font:15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--paper); color:var(--ink) }
+    header { background:var(--navy); color:white; padding:26px max(24px,calc((100vw - 1240px)/2)); display:flex; align-items:center; justify-content:space-between; gap:20px }
+    .brand { font-size:22px; font-weight:800; letter-spacing:-.5px }.brand span { color:#83d3ff } .tag { color:#c6d8e8; font-size:13px }
+    main { max-width:1240px; margin:28px auto; padding:0 24px 48px }.intro { display:flex; justify-content:space-between; align-items:end; margin-bottom:24px; gap:20px }.intro h1 { margin:0; font-size:29px; letter-spacing:-1px }.intro p { color:var(--muted); margin:5px 0 0 }
+    .layout { display:grid; grid-template-columns:310px 1fr; gap:22px }.card { background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 8px #173a5e0a }.settings { padding:20px; height:max-content }.card h2 { font-size:15px; margin:0 0 14px }.field { margin-bottom:16px } label { display:block; font-size:12px; font-weight:700; margin-bottom:6px; color:#405164 } input, textarea { width:100%; border:1px solid #cbd6e1; border-radius:8px; font:inherit; padding:10px; color:var(--ink); background:white } textarea { min-height:190px; resize:vertical } .hint { font-size:12px; color:var(--muted); margin:6px 0 0 }
+    button { border:0; border-radius:8px; font:inherit; font-weight:700; padding:10px 13px; cursor:pointer; transition:.15s transform,.15s opacity } button:hover { transform:translateY(-1px) } .primary { background:var(--coral); color:white; width:100% }.secondary { background:#eaf0f6; color:#25415e }.export { background:var(--mint); color:white }.actions { display:flex; gap:9px; flex-wrap:wrap }.actions button { flex:1; white-space:nowrap }.schedule { overflow:hidden }.schedule-top { padding:18px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; align-items:center }.schedule-top h2 { margin:0 }.legend { display:flex; gap:9px; flex-wrap:wrap; font-size:12px }.dot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:4px }.a{background:#4086d9}.b{background:#8c68cb}.c{background:#df794a}.off{background:#7d8996}.reserve{background:#9ab03a}
+    .table-wrap { overflow:auto }.grid { min-width:850px; width:100%; border-collapse:collapse; table-layout:fixed }.grid th { background:#f9fafc; color:#506070; text-transform:uppercase; font-size:11px; letter-spacing:.04em; padding:12px 9px; border-bottom:1px solid var(--line) }.grid th:first-child,.grid td:first-child { text-align:left; width:145px; padding-left:18px }.grid td { border-bottom:1px solid #edf1f5; text-align:center; padding:8px 5px }.grid tr:last-child td { border:0 }.name { font-weight:700 }.assignment { border:0; border-radius:6px; font-weight:800; font-size:12px; padding:7px 5px; cursor:pointer; width:76px; text-align:center }.assignment.A { background:#e4f0ff; color:#1f5d9e }.assignment.B { background:#eee8ff; color:#6744a4 }.assignment.C { background:#ffede5; color:#ad4d26 }.assignment.Off { background:#edf0f3; color:#56616d }.assignment.Reserve { background:#eff4d9; color:#65761d }.empty { padding:68px 25px; text-align:center; color:var(--muted) }.summary { margin-top:18px; padding:16px 20px; display:flex; gap:25px; align-items:center; flex-wrap:wrap }.metric { font-size:12px; color:var(--muted) }.metric strong { color:var(--ink); font-size:20px; display:block }.status { font-size:13px; margin-left:auto; font-weight:700 }.status.good { color:#258357 }.status.warn { color:#b25b2d }
+    @media(max-width:800px){ header{padding:18px 20px}.tag{display:none}main{padding:0 16px;margin-top:20px}.layout{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}.settings{order:0}.schedule{order:1} }
+  </style>
+</head>
+<body>
+  <header><div class="brand">Shift<span>Flow</span></div><div class="tag">Date-range planning · 3 shifts · 3 people per shift</div></header>
+  <main>
+    <section class="intro"><div><h1>Build your shift roster</h1><p>Choose your date range, add your team, generate the schedule, then click any assignment to adjust it.</p></div></section>
+    <div class="layout">
+      <aside class="card settings">
+        <h2>Schedule setup</h2>
+        <div class="field"><label for="startDate">FROM DATE</label><input id="startDate" type="date"></div>
+        <div class="field"><label for="endDate">TO DATE</label><input id="endDate" type="date"></div>
+        <div class="field"><label for="names">TEAM MEMBERS</label><textarea id="names" placeholder="One name per line&#10;Aarav Shah&#10;Maya Patel&#10;…"></textarea><p class="hint">Any team size is supported. Everyone receives one off day per complete 7-day block; uncovered shift positions are highlighted during validation.</p></div>
+        <div class="field"><label for="shiftNames">SHIFT LABELS</label><input id="shiftNames" value="A, B, C" placeholder="A, B, C"></div>
+        <button class="primary" id="generate">Generate roster</button>
+      </aside>
+      <section class="card schedule">
+        <div class="schedule-top"><h2>Shift schedule</h2><div class="legend"><span><i class="dot a"></i>Shift A</span><span><i class="dot b"></i>Shift B</span><span><i class="dot c"></i>Shift C</span><span><i class="dot off"></i>Off</span><span><i class="dot reserve"></i>Reserve</span></div></div>
+        <div id="output"><div class="empty">Enter your team members and select <strong>Generate roster</strong> to begin.</div></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    let roster = [], members = [], shiftLabels = ['A','B','C'], duration = 7;
+    const date = document.querySelector('#startDate'), endDate = document.querySelector('#endDate');
+    const today = new Date(); const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay()+6)%7)); date.value = monday.toISOString().slice(0,10); const defaultEnd = new Date(monday); defaultEnd.setDate(monday.getDate()+6); endDate.value=defaultEnd.toISOString().slice(0,10);
+    const cleanNames = () => [...new Set(document.querySelector('#names').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean))];
+    function generate() {
+      members = cleanNames();
+      duration = Math.round((new Date(endDate.value+'T12:00:00') - new Date(date.value+'T12:00:00')) / 86400000) + 1;
+      shiftLabels = document.querySelector('#shiftNames').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,3);
+      if (shiftLabels.length !== 3) return message('Please enter exactly three shift labels.', false);
+      if (!members.length) return message('Add at least one team member to generate a schedule.', false);
+      if (!Number.isInteger(duration) || duration < 1) return message('The To date must be the same as or after the From date.', false);
+      if (duration > 366) return message('Choose a date range of 366 days or less.', false);
+      // Every full week gets one off per person. A schedule shorter than a week is treated as one block.
+      const offBlocks = duration < 7 ? 1 : Math.floor(duration / 7);
+      roster = members.map((name, i) => ({ name, days: Array.from({length:duration}, (_, d) => {
+        const blockStart = Math.floor(d / 7) * 7;
+        const hasOffBlock = Math.floor(d / 7) < offBlocks;
+        const blockLength = duration < 7 ? duration : 7;
+        if (hasOffBlock && d === blockStart + (i % blockLength)) return 'Off';
+        const available = members.filter((_, j) => !hasOffBlock || d !== blockStart + (j % blockLength));
+        const pos = available.indexOf(name);
+        if (pos < 0) return 'Off';
+        const rotation = (pos + d * 3) % available.length;
+        if (rotation < 9) return shiftLabels[Math.floor(rotation / 3)];
+        return 'Reserve';
+      }) }));
+      render();
+      validate();
+    }
+    function message(text, good) { document.querySelector('#output').innerHTML = `<div class="empty"><strong>${text}</strong></div>`; }
+    function cssValue(v) { return v === shiftLabels[0] ? 'A' : v === shiftLabels[1] ? 'B' : v === shiftLabels[2] ? 'C' : v; }
+    function render() {
+      const headers = Array.from({length:duration}, (_,i) => `Day ${i+1}<br><small>${dateLabel(i)}</small>`).join('');
+      const rows = roster.map((r, ri) => `<tr><td class="name">${escapeHtml(r.name)}</td>${r.days.map((v,di) => `<td><button class="assignment ${cssValue(v)}" data-r="${ri}" data-d="${di}" title="Click to change">${escapeHtml(v)}</button></td>`).join('')}</tr>`).join('');
+      document.querySelector('#output').innerHTML = `<div class="table-wrap"><table class="grid"><thead><tr><th>Team member</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div><div class="summary"><div class="metric"><strong>${members.length}</strong>team members</div><div class="metric"><strong>9 / day</strong>required coverage</div><div class="metric"><strong>1 / 7 days</strong>required off</div><div class="status good" id="status">● Coverage complete</div><div class="actions"><button class="secondary" id="validate">Validate</button><button class="export" id="download">Download CSV</button></div></div>`;
+      document.querySelectorAll('.assignment').forEach(b => b.onclick = () => cycle(+b.dataset.r, +b.dataset.d));
+      document.querySelector('#validate').onclick = validate; document.querySelector('#download').onclick = download;
+    }
+    function cycle(r,d) { const choices = [...shiftLabels,'Off','Reserve']; const current=roster[r].days[d]; roster[r].days[d] = choices[(choices.indexOf(current)+1)%choices.length]; render(); }
+    function validate() {
+      let problems=[];
+      const offBlocks = duration < 7 ? 1 : Math.floor(duration / 7);
+      roster.forEach(r => { for(let block=0; block<offBlocks; block++) { const start=block*7, end=duration<7?duration:start+7; if(r.days.slice(start,end).filter(x=>x==='Off').length !== 1) problems.push(`${r.name} needs one off day in days ${start+1}–${end}`); } });
+      Array.from({length:duration}, (_,d) => d).forEach(d => shiftLabels.forEach(s => { const n=roster.filter(r=>r.days[d]===s).length; if(n!==3) problems.push(`Day ${d+1} ${s}: ${n}/3 staff`); }));
+      const el=document.querySelector('#status'); el.className='status '+(problems.length?'warn':'good'); el.textContent=problems.length ? '⚠ '+problems[0]+(problems.length>1?` +${problems.length-1} more`:'') : '● All constraints met';
+    }
+    function download() { const headings=Array.from({length:duration},(_,i)=>`Day ${i+1} (${dateLabel(i)})`); const csv=[['Team Member',...headings],...roster.map(r=>[r.name,...r.days])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`shift-roster-${date.value}-to-${endDate.value}.csv`; a.click(); URL.revokeObjectURL(a.href); }
+    function dateLabel(i) { const d=new Date(date.value+'T12:00:00'); d.setDate(d.getDate()+i); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+    function escapeHtml(s){ const node=document.createElement('span'); node.textContent=s; return node.innerHTML; }
+    document.querySelector('#generate').onclick=generate; date.onchange=()=>roster.length&&generate(); endDate.onchange=()=>roster.length&&generate();
+  </script>
+</body>
+</html>
