@@ -23,14 +23,14 @@
 <body>
   <header><div class="brand">Shift<span>Flow</span></div><div class="tag">3 shifts · 6 days on one shift → 1 week off → next shift</div></header>
   <main>
-    <section class="intro"><div><h1>Build your shift roster</h1><p>Each person works one shift until their week off, then moves to the next shift (A → B → C → A). Click any cell to adjust it.</p></div></section>
+    <section class="intro"><div><h1>Build your shift roster</h1><p>Each person works one shift until their week off, then moves to the next shift (A → C → B → A). Click any cell to adjust it.</p></div></section>
     <div class="layout">
       <aside class="card settings">
         <h2>Schedule setup</h2>
         <div class="field"><label for="startDate">FROM DATE</label><input id="startDate" type="date"></div>
         <div class="field"><label for="endDate">TO DATE</label><input id="endDate" type="date"></div>
         <div class="field"><label>TEAM MEMBERS (fixed: 18 · min 5 per shift)</label><div class="name-grid" id="nameGrid"></div><p class="hint">Type the 18 names. An empty box is called “Member N”. Each person works 6 days on one shift, gets 1 week off, then moves to the next shift. 4 days a week: 5/5/5 + 3 off. 3 days a week: one shift has 6 + 2 off. Keep the same order next time and the rotation carries on from where it stopped.</p></div>
-        <div class="field"><label for="shiftNames">SHIFT LABELS (in rotation order)</label><input id="shiftNames" value="A, B, C" placeholder="A, B, C"></div>
+        <div class="field"><label for="shiftNames">SHIFT LABELS (in rotation order)</label><input id="shiftNames" value="A, C, B" placeholder="A, C, B"></div>
         <button class="primary" id="generate">Generate roster</button>
       </aside>
       <section class="card schedule">
@@ -47,7 +47,7 @@
     function dayIndex(isoDate) { const [y,m,d] = isoDate.split('-').map(Number); return Math.round((Date.UTC(y, m-1, d) - EPOCH) / DAY_MS); }
     const mod = (n, m) => ((n % m) + m) % m;
 
-    // 7-day cycle: 6 working days on one shift → 1 week off → next shift (A → B → C → A).
+    // 7-day cycle: 6 working days on one shift → 1 week off → next shift in label order (default A → C → B → A).
     const PLAN = { cycle: 7, workDays: 6, minPerShift: 5, maxPerShift: 6, minOff: 2, maxOff: 3 };
     // [off-day group, starting shift] for each of the 18 members, in name order.
     // Groups 0–3 have 3 people (one on each shift); groups 4–6 have 2 people.
@@ -100,7 +100,7 @@
     }
     /* ===== END CORE ===== */
 
-    let roster = [], members = [], shiftLabels = ['A','B','C'], duration = 7, plan = null;
+    let roster = [], members = [], shiftLabels = ['A','C','B'], duration = 7, plan = null;
     const date = document.querySelector('#startDate'), endDate = document.querySelector('#endDate');
     const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const today = new Date(); const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay()+6)%7));
@@ -125,8 +125,8 @@
       render();
     }
     function message(text) { roster = []; document.querySelector('#output').innerHTML = `<div class="empty"><strong>${escapeHtml(text)}</strong></div>`; }
-    function cssValue(v) { return v === shiftLabels[0] ? 'A' : v === shiftLabels[1] ? 'B' : v === shiftLabels[2] ? 'C' : v; }
-    function renderLegend() { document.querySelector('#legend').innerHTML = shiftLabels.map((s,i)=>`<span><i class="dot ${'abc'[i]}"></i>Shift ${escapeHtml(s)}</span>`).join('') + '<span><i class="dot off"></i>Week off</span>'; }
+    function cssValue(v) { if (['A','B','C'].includes(v)) return v; return v === shiftLabels[0] ? 'A' : v === shiftLabels[1] ? 'B' : v === shiftLabels[2] ? 'C' : v; }
+    function renderLegend() { document.querySelector('#legend').innerHTML = shiftLabels.map((s,i)=>`<span><i class="dot ${cssValue(s).toLowerCase()}"></i>Shift ${escapeHtml(s)}</span>`).join('') + '<span><i class="dot off"></i>Week off</span>'; }
     function render() {
       renderLegend();
       const headers = Array.from({length:duration}, (_,i) => { const d = dayDate(i); return `<th class="${d.getDay()===1?'wk':''}">${d.toLocaleDateString(undefined,{weekday:'short'})}<br><small>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></th>`; }).join('');
